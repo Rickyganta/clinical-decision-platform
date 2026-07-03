@@ -1,5 +1,29 @@
 name: clinical-decision-platform
 
+x-airflow-common: &airflow-common
+  build:
+    context: .
+    dockerfile: Dockerfile.airflow
+  environment: &airflow-common-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+    AIRFLOW__CORE__FERNET_KEY: "46BKWOwhs2aDBcoPPhC/lwI/i2+4zULGU6Jc2/Xo5c="
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+    AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "true"
+    AIRFLOW__SCHEDULER__DAG_DIR_LIST_INTERVAL: 30
+    MINIO_ENDPOINT: minio:9000
+    MINIO_ACCESS_KEY: minioadmin
+    MINIO_SECRET_KEY: minioadmin
+    CDP_LOG_LEVEL: INFO
+  volumes:
+    - ./orchestration/dags:/opt/airflow/dags
+    - ./processing:/opt/airflow/processing
+    - ./cdp:/opt/airflow/cdp
+    - ./config:/opt/airflow/config
+    - airflow_logs:/opt/airflow/logs
+  user: "${AIRFLOW_UID:-50000}:0"
+
 services:
   minio:
     image: minio/minio:RELEASE.2024-05-28T17-19-04Z
@@ -144,6 +168,83 @@ services:
     networks:
       - cdp-network
 
+  postgres:
+    image: postgres:15-alpine
+    container_name: cdp-postgres
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - cdp-network
+
+  airflow-init:
+    <<: *airflow-common
+    container_name: cdp-airflow-init
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        airflow db migrate &&
+        airflow users create \
+          --username admin \
+          --password admin \
+          --firstname CDP \
+          --lastname Admin \
+          --role Admin \
+          --email admin@cdp.local || true
+        echo "Airflow initialized."
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - cdp-network
+
+  airflow-webserver:
+    <<: *airflow-common
+    container_name: cdp-airflow-webserver
+    command: webserver
+    ports:
+      - "8081:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+      minio-init:
+        condition: service_completed_successfully
+    networks:
+      - cdp-network
+
+  airflow-scheduler:
+    <<: *airflow-common
+    container_name: cdp-airflow-scheduler
+    command: scheduler
+    healthcheck:
+      test: ["CMD-SHELL", "airflow jobs check --job-type SchedulerJob --hostname $$(hostname)"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+      minio-init:
+        condition: service_completed_successfully
+    networks:
+      - cdp-network
+
 networks:
   cdp-network:
     driver: bridge
@@ -151,3 +252,5 @@ networks:
 volumes:
   minio_data:
   kafka_data:
+  postgres_data:
+  airflow_logs:
