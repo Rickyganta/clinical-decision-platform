@@ -1,0 +1,85 @@
+# Clinical Decision Platform — Global Configuration
+# Environment variables override values marked with ${VAR:default}
+
+app:
+  name: clinical-decision-platform
+  environment: local
+  log_level: INFO
+
+kafka:
+  bootstrap_servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  topic_vitals: patient.vitals.raw
+  consumer_group: cdp-vitals-consumer
+  producer:
+    acks: all
+    linger_ms: 10
+    batch_size: 16384
+  consumer:
+    auto_offset_reset: earliest
+    enable_auto_commit: false
+    max_poll_records: 500
+
+minio:
+  endpoint: ${MINIO_ENDPOINT:localhost:9000}
+  access_key: ${MINIO_ACCESS_KEY:minioadmin}
+  secret_key: ${MINIO_SECRET_KEY:minioadmin}
+  secure: false
+  buckets:
+    raw_vitals: raw-vitals
+    feature_store: feature-store
+    models: models
+
+storage:
+  format: parquet  # parquet | delta
+  raw_vitals_prefix: bronze/vitals
+  silver_features_prefix: silver/patient_features
+  partition_cols:
+    - event_date
+  feature_partition_col: processing_date
+
+streaming:
+  producer:
+    events_per_second: 5
+    patient_pool_size: 50
+    simulation_seed: 42
+  consumer:
+    flush_interval_seconds: 10
+    max_buffer_records: 1000
+
+spark:
+  master: local[*]
+  app_name: cdp-feature-engineering
+  bronze_uri: s3a://raw-vitals/bronze/vitals/
+  silver_uri: s3a://raw-vitals/silver/patient_features/
+  jars_packages: org.apache.hadoop:hadoop-aws:3.3.4,com.amazonaws:aws-java-sdk-bundle:1.12.262
+
+airflow:
+  dag_id: cdp_feature_pipeline
+  schedule: "@hourly"
+  bronze_sensor_timeout_minutes: 30
+  default_retries: 1
+
+serving:
+  host: 0.0.0.0
+  port: 8000
+  model_path: models/readmission_risk/v1
+  model_filename: model.pkl
+  metadata_filename: metadata.json
+  model_version: v1.0.0
+  high_risk_threshold: 0.5
+  feature_store_timeout_seconds: 5
+  minio_timeout_seconds: 3
+
+mlops:
+  drift:
+    psi_threshold: 0.2
+    ks_alpha: 0.05
+    baseline_filename: baseline_features.parquet
+    retrain_webhook_url: ${CDP_RETRAIN_WEBHOOK_URL:}
+  training:
+    target_column: readmission_30d
+    test_size: 0.2
+    random_state: 42
+    min_auroc: 0.65
+    min_f1: 0.40
+    baseline_filename: baseline_features.parquet
