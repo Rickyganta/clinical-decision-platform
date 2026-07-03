@@ -1,0 +1,28 @@
+FROM python:3.11-slim-bookworm
+
+WORKDIR /app
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends gcc libsnappy-dev curl && \
+    rm -rf /var/lib/apt/lists/*
+
+COPY requirements-serving.txt .
+RUN pip install --no-cache-dir -r requirements-serving.txt
+
+COPY config/ config/
+COPY cdp/ cdp/
+COPY processing/ processing/
+COPY serving/ serving/
+COPY mlops/ mlops/
+COPY models/ models/
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \
+    CMD curl -f http://localhost:8000/health || exit 1
+
+CMD ["python", "-m", "serving.app.main"]

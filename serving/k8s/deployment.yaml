@@ -1,0 +1,74 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cdp-readmission-api
+  labels:
+    app: cdp-readmission-api
+    component: serving
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: cdp-readmission-api
+  template:
+    metadata:
+      labels:
+        app: cdp-readmission-api
+        component: serving
+    spec:
+      containers:
+        - name: readmission-api
+          image: clinical-decision-platform/serving:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          env:
+            - name: MINIO_ENDPOINT
+              value: "minio:9000"
+            - name: MINIO_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: cdp-minio-credentials
+                  key: access-key
+            - name: MINIO_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: cdp-minio-credentials
+                  key: secret-key
+            - name: CDP_LOG_LEVEL
+              value: "INFO"
+            - name: CDP_MODEL_PATH
+              value: "/app/models/readmission_risk/v1"
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: 500m
+              memory: 1Gi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          volumeMounts:
+            - name: model-artifacts
+              mountPath: /app/models/readmission_risk/v1
+              readOnly: true
+      volumes:
+        - name: model-artifacts
+          persistentVolumeClaim:
+            claimName: cdp-model-artifacts-pvc

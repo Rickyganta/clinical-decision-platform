@@ -1,0 +1,10 @@
+{
+  "version": "v1.0.0",
+  "trained_at": null,
+  "feature_columns": [],
+  "default_feature_values": {},
+  "metrics": {},
+  "target_column": "readmission_30d",
+  "training_rows": 0,
+  "_note": "Run `python -m mlops.train` after Silver features exist to populate model.pkl"
+}
