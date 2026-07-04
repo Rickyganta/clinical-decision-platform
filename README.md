@@ -2,6 +2,8 @@
 
 Kafka → MinIO lakehouse pipeline for 30-day hospital readmission risk. Synthetic MIMIC-IV vitals, no PhysioNet account needed. Runs locally with Docker.
 
+**Repo:** https://github.com/Rickyganta/clinical-decision-platform
+
 ## Architecture
 
 ```mermaid
@@ -24,6 +26,8 @@ flowchart TD
 ## Run it
 
 ```bash
+git clone https://github.com/Rickyganta/clinical-decision-platform.git
+cd clinical-decision-platform
 docker compose up --build -d
 ```
 
