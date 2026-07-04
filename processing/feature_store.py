@@ -164,7 +164,7 @@ class PandasFeatureStoreClient:
 
 
 class FeatureStoreClient:
-    """Enterprise-ready abstraction for Silver layer feature store operations."""
+    """Read/write helper for the silver feature layer."""
 
     def __init__(self, spark: SparkSession, settings: Settings | None = None) -> None:
         self._spark = spark

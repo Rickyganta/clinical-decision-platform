@@ -34,7 +34,20 @@ def _resolve_env(value: Any) -> Any:
 
 
 def _default_settings_path() -> Path:
-    return Path(__file__).resolve().parents[2] / "config" / "settings.yaml"
+    return project_root() / "config" / "settings.yaml"
+
+
+def project_root() -> Path:
+    """Return the repository root directory (portable across machines)."""
+    return Path(__file__).resolve().parents[2]
+
+
+def resolve_project_path(relative_path: str | Path) -> Path:
+    """Resolve a path relative to the repository root, or return absolute paths unchanged."""
+    path = Path(relative_path)
+    if path.is_absolute():
+        return path
+    return project_root() / path
 
 
 class KafkaProducerSettings(BaseModel):

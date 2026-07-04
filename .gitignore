@@ -1,6 +1,7 @@
 # Python
 __pycache__/
 *.py[cod]
+*.pyc
 *$py.class
 *.egg-info/
 .eggs/
@@ -21,10 +22,13 @@ venv/
 # Data & artifacts
 data/
 *.parquet
+*.pkl
 *.delta/
 .spark-warehouse/
 metastore_db/
 derby.log
+models/readmission_risk/v1/model.pkl
+models/readmission_risk/v1/baseline_features.parquet
 
 # Logs
 logs/
@@ -34,6 +38,6 @@ logs/
 .DS_Store
 Thumbs.db
 
-# Airflow (future phases)
+# Airflow
 airflow/logs/
 airflow/airflow.db

@@ -11,13 +11,12 @@ import json
 import logging
 import pickle
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any
 
 import pandas as pd
 from sklearn.pipeline import Pipeline
 
-from cdp.common.config import Settings, get_settings
+from cdp.common.config import get_settings, resolve_project_path
 from cdp.common.exceptions import FeatureStoreUnavailableError, ModelServingError
 from cdp.common.features import (
     DEFAULT_FEATURE_FALLBACKS,
@@ -45,7 +44,7 @@ class ReadmissionRiskPredictor:
 
     def __init__(self, settings: Settings | None = None) -> None:
         self._settings = settings or get_settings()
-        self._model_dir = Path(self._settings.serving.model_path)
+        self._model_dir = resolve_project_path(self._settings.serving.model_path)
         self._model_path = self._model_dir / self._settings.serving.model_filename
         self._metadata_path = self._model_dir / self._settings.serving.metadata_filename
         self._feature_store = PandasFeatureStoreClient(self._settings)

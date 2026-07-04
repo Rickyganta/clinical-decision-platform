@@ -24,7 +24,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
-from cdp.common.config import Settings, get_settings
+from cdp.common.config import Settings, get_settings, resolve_project_path
 from cdp.common.exceptions import ProcessingError
 from cdp.common.features import DEFAULT_FEATURE_FALLBACKS, FEATURE_COLUMNS
 from cdp.common.logging import configure_logging
@@ -53,7 +53,7 @@ class ReadmissionModelTrainer:
         self._settings = settings or get_settings()
         self._feature_store = PandasFeatureStoreClient(self._settings)
         self._target_column = self._settings.mlops.training.target_column
-        self._model_dir = Path(self._settings.serving.model_path)
+        self._model_dir = resolve_project_path(self._settings.serving.model_path)
 
     def _prepare_training_frame(self, raw: pd.DataFrame) -> pd.DataFrame:
         if raw.empty:

@@ -16,12 +16,11 @@ import urllib.error
 import urllib.request
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
-from pathlib import Path
 
 import pandas as pd
 from scipy.stats import ks_2samp
 
-from cdp.common.config import Settings, get_settings
+from cdp.common.config import Settings, get_settings, resolve_project_path
 from cdp.common.exceptions import ProcessingError
 from cdp.common.features import DRIFT_MONITOR_COLUMNS
 from cdp.common.logging import configure_logging
@@ -58,8 +57,8 @@ class DriftDetector:
         self._settings = settings or get_settings()
         self._feature_store = PandasFeatureStoreClient(self._settings)
         self._alpha = self._settings.mlops.drift.ks_alpha
-        self._baseline_path = (
-            Path(self._settings.serving.model_path) / self._settings.mlops.drift.baseline_filename
+        self._baseline_path = resolve_project_path(self._settings.serving.model_path) / (
+            self._settings.mlops.drift.baseline_filename
         )
 
     def _load_baseline(self) -> pd.DataFrame:
